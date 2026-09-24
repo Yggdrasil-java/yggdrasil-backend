@@ -1,0 +1,13 @@
+target/
+build/
+out/
+data/
+.env
+*.db
+*.db-shm
+*.db-wal
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store

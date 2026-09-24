@@ -1,0 +1,134 @@
+server:
+    port: ${YGGDRASIL_PORT:8080}
+    shutdown: graceful
+
+spring:
+    lifecycle:
+        timeout-per-shutdown-phase: 25s
+    application:
+        name: yggdrasil-backend
+    web:
+        resources:
+            cache:
+                cachecontrol:
+                    no-cache: true
+    threads:
+        virtual:
+            enabled: true
+    liquibase:
+        enabled: false
+        change-log: classpath:db/changelog/db.changelog-master.yaml
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,metrics,prometheus
+    endpoint:
+        health:
+            show-details: always
+    metrics:
+        tags:
+            application: yggdrasil-backend
+        distribution:
+            percentiles-histogram:
+                http.server.requests: true
+            slo:
+                http.server.requests: 10ms, 50ms, 200ms, 500ms, 1s
+    tracing:
+        sampling:
+            probability: ${YGGDRASIL_TRACING_SAMPLING_PROBABILITY:1.0}
+        export:
+            enabled: ${YGGDRASIL_OTLP_ENABLED:false}
+    otlp:
+        metrics:
+            export:
+                enabled: ${YGGDRASIL_OTLP_ENABLED:false}
+                url: ${YGGDRASIL_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+                step: ${YGGDRASIL_OTLP_METRICS_STEP:10s}
+    opentelemetry:
+        resource-attributes:
+            service.name: ${spring.application.name}
+            deployment.environment: ${YGGDRASIL_ENVIRONMENT:local}
+        tracing:
+            export:
+                otlp:
+                    enabled: ${YGGDRASIL_OTLP_ENABLED:false}
+                    endpoint: ${YGGDRASIL_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+        logging:
+            export:
+                otlp:
+                    enabled: ${YGGDRASIL_OTLP_ENABLED:false}
+                    endpoint: ${YGGDRASIL_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+
+logging:
+    pattern:
+        correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+
+springdoc:
+    api-docs:
+        path: /v3/api-docs
+    swagger-ui:
+        path: /swagger-ui.html
+        operations-sorter: method
+
+yggdrasil:
+    storage:
+        database: ${YGGDRASIL_DATABASE_PROVIDER:SQLITE}
+        cache: ${YGGDRASIL_CACHE_PROVIDER:SQLITE}
+    database:
+        sqlite:
+            path: ${YGGDRASIL_DB_PATH:./data/yggdrasil.db}
+            busy-timeout-millis: 5000
+            max-pool-size: 4
+        mongodb:
+            uri: ${YGGDRASIL_MONGODB_URI:mongodb://localhost:27017}
+            database: ${YGGDRASIL_MONGODB_DATABASE:yggdrasil}
+    cache:
+        time-to-live-seconds: ${YGGDRASIL_CACHE_TTL_SECONDS:3600}
+        sqlite:
+            path: ${YGGDRASIL_CACHE_SQLITE_PATH:./data/yggdrasil-cache.db}
+            busy-timeout-millis: 3000
+        redis:
+            uri: ${YGGDRASIL_REDIS_URI:redis://localhost:6379}
+            key-prefix: ${YGGDRASIL_REDIS_KEY_PREFIX:yggdrasil}
+    profiling:
+        hot-window-days: 90
+        max-events-in-memory-per-mandator: 100000
+        redis-event-replication-enabled: ${YGGDRASIL_REDIS_EVENT_REPLICATION:false}
+        redis-stream-key: ${YGGDRASIL_REDIS_EVENT_STREAM_KEY:yggdrasil:events:stream}
+        redis-stream-max-length: ${YGGDRASIL_REDIS_EVENT_STREAM_MAX_LEN:50000}
+    audit:
+        record-evaluations: true
+        trace-policy: ${YGGDRASIL_AUDIT_TRACE_POLICY:ALERTS_ONLY}
+        alert-decisions:
+            - DECLINE
+            - REVIEW
+            - CHALLENGE
+    performance:
+        async-write-behind: ${YGGDRASIL_ASYNC_WRITE_BEHIND:true}
+        write-behind-queue-capacity: ${YGGDRASIL_WRITE_BEHIND_QUEUE_CAPACITY:10000}
+        write-behind-batch-size: ${YGGDRASIL_WRITE_BEHIND_BATCH_SIZE:100}
+        write-behind-flush-interval-millis: ${YGGDRASIL_WRITE_BEHIND_FLUSH_INTERVAL_MS:25}
+        sla-max-evaluation-millis: ${YGGDRASIL_SLA_MAX_EVALUATION_MS:1000}
+        api-key-cache-time-to-live-seconds: ${YGGDRASIL_API_KEY_CACHE_TTL_SECONDS:60}
+    webhooks:
+        dispatcher-enabled: ${YGGDRASIL_WEBHOOKS_ENABLED:true}
+        poll-interval-millis: ${YGGDRASIL_WEBHOOKS_POLL_INTERVAL_MS:1000}
+        batch-size: ${YGGDRASIL_WEBHOOKS_BATCH_SIZE:50}
+        default-timeout-millis: ${YGGDRASIL_WEBHOOKS_DEFAULT_TIMEOUT_MS:3000}
+        default-max-retries: ${YGGDRASIL_WEBHOOKS_DEFAULT_MAX_RETRIES:5}
+    security:
+        enabled: ${YGGDRASIL_SECURITY_ENABLED:true}
+        jwt-issuer-uri: ${YGGDRASIL_JWT_ISSUER_URI:}
+        jwt-secret: ${YGGDRASIL_JWT_SECRET:yggdrasil-local-hs256-signing-secret-change-in-production-32b}
+        roles-claim: ${YGGDRASIL_JWT_ROLES_CLAIM:roles}
+        api-key-header: ${YGGDRASIL_API_KEY_HEADER:X-API-Key}
+        dev-username: ${YGGDRASIL_DEV_USERNAME:local-admin}
+    simulator:
+        auto-provision: ${YGGDRASIL_SIMULATOR_AUTO_PROVISION:false}
+    web:
+        allowed-origins:
+            - http://localhost:4200
+            - http://127.0.0.1:4200
+            - http://localhost:8080
