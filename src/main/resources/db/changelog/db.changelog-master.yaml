@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-initial-schema.yaml
+  - include:
+      file: db/changelog/changes/002-evaluation-audit-trace.yaml
+  - include:
+      file: db/changelog/changes/003-security-and-dual-control.yaml
+  - include:
+      file: db/changelog/changes/004-shadow-and-webhooks.yaml
+  - include:
+      file: db/changelog/changes/005-user-accounts.yaml

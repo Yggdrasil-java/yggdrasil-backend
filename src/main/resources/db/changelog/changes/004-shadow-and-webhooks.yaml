@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-shadow-deployments
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: shadow_deployments
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE IF NOT EXISTS shadow_deployments (
+                  id TEXT PRIMARY KEY,
+                  mandator_id TEXT NOT NULL,
+                  model_key TEXT NOT NULL,
+                  challenger_revision_id TEXT NOT NULL,
+                  sampling_percentage INTEGER NOT NULL DEFAULT 100,
+                  enabled INTEGER NOT NULL DEFAULT 1,
+                  updated_by TEXT NOT NULL,
+                  updated_at_iso TEXT NOT NULL,
+                  UNIQUE (mandator_id, model_key),
+                  FOREIGN KEY (mandator_id) REFERENCES mandators(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_shadow_deployments_mandator
+                  ON shadow_deployments (mandator_id, model_key);
+
+  - changeSet:
+      id: 004-create-webhook-subscriptions
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: webhook_subscriptions
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE IF NOT EXISTS webhook_subscriptions (
+                  id TEXT PRIMARY KEY,
+                  mandator_id TEXT NOT NULL,
+                  name TEXT NOT NULL,
+                  target_url TEXT NOT NULL,
+                  signing_secret TEXT,
+                  decisions_json TEXT NOT NULL,
+                  enabled INTEGER NOT NULL DEFAULT 1,
+                  timeout_millis INTEGER NOT NULL DEFAULT 3000,
+                  max_retries INTEGER NOT NULL DEFAULT 5,
+                  created_at_iso TEXT NOT NULL,
+                  updated_at_iso TEXT NOT NULL,
+                  FOREIGN KEY (mandator_id) REFERENCES mandators(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_webhook_subscriptions_mandator
+                  ON webhook_subscriptions (mandator_id, enabled);
+
+  - changeSet:
+      id: 004-create-webhook-outbox
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: webhook_outbox
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE IF NOT EXISTS webhook_outbox (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  subscription_id TEXT NOT NULL,
+                  mandator_id TEXT NOT NULL,
+                  event_id TEXT NOT NULL,
+                  decision TEXT,
+                  payload_json TEXT NOT NULL,
+                  status TEXT NOT NULL,
+                  attempt_count INTEGER NOT NULL DEFAULT 0,
+                  max_retries INTEGER NOT NULL DEFAULT 5,
+                  next_attempt_epoch_ms INTEGER NOT NULL,
+                  next_attempt_iso TEXT NOT NULL,
+                  last_http_status INTEGER,
+                  last_error TEXT,
+                  created_at_iso TEXT NOT NULL,
+                  delivered_at_iso TEXT,
+                  FOREIGN KEY (mandator_id) REFERENCES mandators(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_webhook_outbox_due
+                  ON webhook_outbox (status, next_attempt_epoch_ms);
+              CREATE INDEX IF NOT EXISTS idx_webhook_outbox_mandator
+                  ON webhook_outbox (mandator_id, id DESC);

@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-evaluation-audit-trace-column
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: evaluation_audit
+                columnName: evaluation_result_json
+      changes:
+        - addColumn:
+            tableName: evaluation_audit
+            columns:
+              - column:
+                  name: evaluation_result_json
+                  type: TEXT

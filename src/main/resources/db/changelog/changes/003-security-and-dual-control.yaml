@@ -1,0 +1,74 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-mandator-dual-control
+      author: yggdrasil
+      validCheckSum:
+        - ANY
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: mandators
+                columnName: dual_control_enabled
+      changes:
+        - sql:
+            sql: ALTER TABLE mandators ADD COLUMN dual_control_enabled INTEGER NOT NULL DEFAULT 0;
+
+  - changeSet:
+      id: 003-create-mandator-api-keys
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: mandator_api_keys
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE IF NOT EXISTS mandator_api_keys (
+                  id TEXT PRIMARY KEY,
+                  mandator_id TEXT NOT NULL,
+                  name TEXT NOT NULL,
+                  key_prefix TEXT NOT NULL,
+                  key_hash TEXT NOT NULL UNIQUE,
+                  active INTEGER NOT NULL DEFAULT 1,
+                  created_by TEXT NOT NULL,
+                  created_at_iso TEXT NOT NULL,
+                  expires_at_iso TEXT,
+                  last_used_at_iso TEXT,
+                  FOREIGN KEY (mandator_id) REFERENCES mandators(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_mandator_api_keys_mandator
+                  ON mandator_api_keys (mandator_id, created_at_iso DESC);
+              CREATE INDEX IF NOT EXISTS idx_mandator_api_keys_hash
+                  ON mandator_api_keys (key_hash);
+
+  - changeSet:
+      id: 003-create-promotion-requests
+      author: yggdrasil
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: promotion_requests
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE IF NOT EXISTS promotion_requests (
+                  id TEXT PRIMARY KEY,
+                  mandator_id TEXT NOT NULL,
+                  revision_id TEXT NOT NULL,
+                  model_key TEXT NOT NULL,
+                  status TEXT NOT NULL,
+                  requested_by TEXT NOT NULL,
+                  requested_at_iso TEXT NOT NULL,
+                  request_comment TEXT,
+                  reviewed_by TEXT,
+                  reviewed_at_iso TEXT,
+                  review_comment TEXT,
+                  FOREIGN KEY (mandator_id) REFERENCES mandators(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_promotion_requests_mandator
+                  ON promotion_requests (mandator_id, requested_at_iso DESC);
+              CREATE INDEX IF NOT EXISTS idx_promotion_requests_revision
+                  ON promotion_requests (mandator_id, revision_id, status);
