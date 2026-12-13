@@ -1,0 +1,36 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Integration Tests (Java 25)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout yggdrasil-backend
+        uses: actions/checkout@v4
+
+      - name: Checkout yggdrasil-core
+        uses: actions/checkout@v4
+        with:
+          repository: Yggdrasil-Java/yggdrasil-core
+          path: .yggdrasil-core
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Install yggdrasil-core into local Maven repository
+        run: mvn -B -f .yggdrasil-core/pom.xml -DskipTests install
+
+      - name: Run Spring Boot integration tests
+        run: mvn -B verify
