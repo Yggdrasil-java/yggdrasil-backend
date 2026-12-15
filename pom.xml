@@ -27,7 +27,7 @@
         <spring-boot.version>4.0.0</spring-boot.version>
         <yggdrasil-core.version>1.0.0</yggdrasil-core.version>
         <sqlite-jdbc.version>3.49.1.0</sqlite-jdbc.version>
-        <springdoc.version>3.0.2</springdoc.version>
+        <springdoc.version>3.2.1</springdoc.version>
     </properties>
 
     <repositories>
