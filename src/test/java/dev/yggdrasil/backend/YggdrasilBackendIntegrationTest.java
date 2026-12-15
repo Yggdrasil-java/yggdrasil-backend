@@ -327,6 +327,12 @@ class YggdrasilBackendIntegrationTest {
         assertEquals(0.5, report.champion().confusionMetrics().catchRate(), 0.0001);
         assertEquals(1.0, report.challenger().confusionMetrics().catchRate(), 0.0001);
 
+        // Verify RuntimeModelSnapshot export for YggdrasilEmbeddedClient SDK
+        var snapshot = evaluationService.exportRuntimeSnapshot(mandatorId, "retail.rules");
+        assertEquals(mandatorId, snapshot.mandatorId());
+        assertEquals("retail.rules", snapshot.modelKey());
+        assertEquals(champResult.newChampion().id(), snapshot.champion().id());
+
         // Verify metadata catalog and warm-up reload work cleanly
         EngineMetadataResponse metadata = metadataController.getMetadata();
         assertEquals(47, metadata.operators().size());

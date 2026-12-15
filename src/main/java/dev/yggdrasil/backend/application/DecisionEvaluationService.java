@@ -5,12 +5,14 @@ import dev.yggdrasil.backend.infrastructure.cache.CompiledRevisionCache;
 import dev.yggdrasil.backend.infrastructure.configuration.YggdrasilProperties;
 import dev.yggdrasil.backend.infrastructure.observability.EngineObservabilityRecorder;
 import dev.yggdrasil.backend.infrastructure.persistence.AsyncWriteBehindPersistencePipeline;
+import dev.yggdrasil.core.client.RuntimeModelSnapshot;
 import dev.yggdrasil.core.engine.CompiledRevision;
 import dev.yggdrasil.core.engine.EvaluationOptions;
 import dev.yggdrasil.core.engine.EvaluationResult;
 import dev.yggdrasil.core.engine.RuleEngine;
 import dev.yggdrasil.core.engine.TraceLevel;
 import dev.yggdrasil.core.governance.RevisionGovernanceException;
+import dev.yggdrasil.core.masterdata.ReferenceList;
 import dev.yggdrasil.core.model.DecisionDefinition;
 import dev.yggdrasil.core.model.ModelRevision;
 import dev.yggdrasil.core.profiling.EventRecord;
@@ -20,6 +22,8 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -28,6 +32,7 @@ public class DecisionEvaluationService {
     private final RuleEngine ruleEngine;
     private final CompiledRevisionCache revisionCache;
     private final ModelRevisionService revisionService;
+    private final ReferenceListService referenceListService;
     private final ModelRevisionValidator revisionValidator;
     private final AsyncWriteBehindPersistencePipeline writeBehindPipeline;
     private final ShadowDeploymentService shadowDeploymentService;
@@ -40,6 +45,7 @@ public class DecisionEvaluationService {
         RuleEngine ruleEngine,
         CompiledRevisionCache revisionCache,
         ModelRevisionService revisionService,
+        ReferenceListService referenceListService,
         ModelRevisionValidator revisionValidator,
         AsyncWriteBehindPersistencePipeline writeBehindPipeline,
         ShadowDeploymentService shadowDeploymentService,
@@ -51,6 +57,7 @@ public class DecisionEvaluationService {
         this.ruleEngine = ruleEngine;
         this.revisionCache = revisionCache;
         this.revisionService = revisionService;
+        this.referenceListService = referenceListService;
         this.revisionValidator = revisionValidator;
         this.writeBehindPipeline = writeBehindPipeline;
         this.shadowDeploymentService = shadowDeploymentService;
@@ -240,6 +247,23 @@ public class DecisionEvaluationService {
                 new EvaluationOptions(false, TraceLevel.FULL)
             );
         });
+    }
+
+    public RuntimeModelSnapshot exportRuntimeSnapshot(String mandatorId, String modelKey) {
+        CompiledRevision champion = revisionCache.getChampion(mandatorId, modelKey)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "No active CHAMPION found for mandator '" + mandatorId + "' and modelKey '" + modelKey + "'"
+            ));
+
+        List<ReferenceList> lists = new ArrayList<>(referenceListService.listByMandator(null));
+        lists.addAll(referenceListService.listByMandator(mandatorId));
+        return new RuntimeModelSnapshot(
+            mandatorId,
+            modelKey,
+            champion.revision(),
+            lists,
+            Instant.now()
+        );
     }
 
     public long slaMaxEvaluationMillis() {

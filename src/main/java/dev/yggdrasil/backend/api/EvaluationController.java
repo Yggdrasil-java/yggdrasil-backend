@@ -3,11 +3,13 @@ package dev.yggdrasil.backend.api;
 import dev.yggdrasil.backend.api.dto.EvaluateBatchRequest;
 import dev.yggdrasil.backend.api.dto.EvaluateEventRequest;
 import dev.yggdrasil.backend.application.DecisionEvaluationService;
+import dev.yggdrasil.core.client.RuntimeModelSnapshot;
 import dev.yggdrasil.core.engine.EvaluationOptions;
 import dev.yggdrasil.core.engine.EvaluationResult;
 import dev.yggdrasil.core.engine.TraceLevel;
 import dev.yggdrasil.core.profiling.EventRecord;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -76,6 +78,14 @@ public class EvaluationController {
             request.concurrent(),
             maxConcurrency
         );
+    }
+
+    @GetMapping("/{modelKey}/snapshot")
+    public RuntimeModelSnapshot exportRuntimeSnapshot(
+        @PathVariable String mandatorId,
+        @PathVariable String modelKey
+    ) {
+        return evaluationService.exportRuntimeSnapshot(mandatorId, modelKey);
     }
 
     @PostMapping("/revisions/{revisionId}/playground")
