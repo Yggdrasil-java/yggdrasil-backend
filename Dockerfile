@@ -1,5 +1,5 @@
 # Stage 1: Build yggdrasil-core + yggdrasil-backend and craft a minimal Java 25 jlink JRE
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /workspace
 
 ARG YGGDRASIL_CORE_REPO=https://github.com/Yggdrasil-Java/yggdrasil-core.git
