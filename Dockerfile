@@ -21,7 +21,7 @@ WORKDIR /app
 
 LABEL org.opencontainers.image.source="https://github.com/Yggdrasil-Java/yggdrasil-backend"       org.opencontainers.image.title="Yggdrasil Backend"       org.opencontainers.image.description="Java 25 (jlink) + Spring Boot 4 real-time rule and profiling engine"       org.opencontainers.image.licenses="MIT"
 
-RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates curl     && rm -rf /var/lib/apt/lists/*     && groupadd -r -g 10001 yggdrasil && useradd -r -u 10001 -g yggdrasil yggdrasil     && mkdir -p /data /tmp     && chown -R yggdrasil:yggdrasil /app /data /tmp
+RUN apt-get update     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl     && rm -rf /var/lib/apt/lists/*     && groupadd -r -g 10001 yggdrasil && useradd -r -u 10001 -g yggdrasil yggdrasil     && mkdir -p /data /tmp     && chown -R yggdrasil:yggdrasil /app /data /tmp
 
 ENV JAVA_HOME=/opt/java
 ENV PATH="${JAVA_HOME}/bin:${PATH}"

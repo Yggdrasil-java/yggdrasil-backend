@@ -4,11 +4,32 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      maven-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "ubuntu"
+        versions: [">= 26.04"]
+      - dependency-name: "maven"
+        versions: [">= 3.10.0"]
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
