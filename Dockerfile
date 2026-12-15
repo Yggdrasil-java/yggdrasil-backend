@@ -16,7 +16,7 @@ RUN mvn -B -DskipTests package     && java -Djarmode=tools -jar target/yggdrasil
 RUN jlink     --add-modules java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.crypto.ec,jdk.management,jdk.unsupported,jdk.zipfs     --strip-debug     --no-man-pages     --no-header-files     --compress=zip-6     --output /custom-jre
 
 # Stage 2: Minimal hardened non-root Ubuntu 24.04 runtime
-FROM ubuntu:24.04
+FROM ubuntu:25.10
 WORKDIR /app
 
 LABEL org.opencontainers.image.source="https://github.com/Yggdrasil-Java/yggdrasil-backend"       org.opencontainers.image.title="Yggdrasil Backend"       org.opencontainers.image.description="Java 25 (jlink) + Spring Boot 4 real-time rule and profiling engine"       org.opencontainers.image.licenses="MIT"
