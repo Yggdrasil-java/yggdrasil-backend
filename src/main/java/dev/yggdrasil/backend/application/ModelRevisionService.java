@@ -87,8 +87,9 @@ public class ModelRevisionService {
         }
 
         int nextVersion = repository.nextVersion(mandatorId, draft.key());
-        String revisionId = (draft.id() != null && !draft.id().isBlank())
-            ? draft.id()
+        String requestedId = (draft.id() != null && !draft.id().isBlank()) ? draft.id().trim() : null;
+        String revisionId = (requestedId != null && repository.findById(requestedId).isEmpty())
+            ? requestedId
             : draft.key() + "-v" + nextVersion + "-" + shortUuid();
 
         ModelRevision challenger = new ModelRevision(

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Asynchronous write-behind batch persistence pipeline for event archive and evaluation audit writes.
@@ -38,6 +39,7 @@ public class AsyncWriteBehindPersistencePipeline {
     private final ArrayBlockingQueue<EventRecord> eventQueue;
     private final ArrayBlockingQueue<EvaluationAuditWriteItem> auditQueue;
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private final ReentrantLock flushLock = new ReentrantLock();
     private final LongAdder flushedEvents = new LongAdder();
     private final LongAdder flushedAudits = new LongAdder();
     private final LongAdder backpressureFallbacks = new LongAdder();
@@ -175,32 +177,42 @@ public class AsyncWriteBehindPersistencePipeline {
     }
 
     private boolean drainEventBatch(int maxBatch) {
-        List<EventRecord> batch = new ArrayList<>(Math.min(maxBatch, 256));
-        eventQueue.drainTo(batch, maxBatch);
-        if (batch.isEmpty()) {
-            return false;
-        }
+        flushLock.lock();
         try {
-            int persisted = eventArchiveStore.persistBatch(batch);
-            flushedEvents.add(persisted);
-        } catch (Exception e) {
-            LOGGER.error("Failed to persist event archive batch of {} items", batch.size(), e);
+            List<EventRecord> batch = new ArrayList<>(Math.min(maxBatch, 256));
+            eventQueue.drainTo(batch, maxBatch);
+            if (batch.isEmpty()) {
+                return false;
+            }
+            try {
+                int persisted = eventArchiveStore.persistBatch(batch);
+                flushedEvents.add(persisted);
+            } catch (Exception e) {
+                LOGGER.error("Failed to persist event archive batch of {} items", batch.size(), e);
+            }
+            return true;
+        } finally {
+            flushLock.unlock();
         }
-        return true;
     }
 
     private boolean drainAuditBatch(int maxBatch) {
-        List<EvaluationAuditWriteItem> batch = new ArrayList<>(Math.min(maxBatch, 256));
-        auditQueue.drainTo(batch, maxBatch);
-        if (batch.isEmpty()) {
-            return false;
-        }
+        flushLock.lock();
         try {
-            evaluationAuditStore.recordBatch(batch);
-            flushedAudits.add(batch.size());
-        } catch (Exception e) {
-            LOGGER.error("Failed to persist evaluation audit batch of {} items", batch.size(), e);
+            List<EvaluationAuditWriteItem> batch = new ArrayList<>(Math.min(maxBatch, 256));
+            auditQueue.drainTo(batch, maxBatch);
+            if (batch.isEmpty()) {
+                return false;
+            }
+            try {
+                evaluationAuditStore.recordBatch(batch);
+                flushedAudits.add(batch.size());
+            } catch (Exception e) {
+                LOGGER.error("Failed to persist evaluation audit batch of {} items", batch.size(), e);
+            }
+            return true;
+        } finally {
+            flushLock.unlock();
         }
-        return true;
     }
 }
