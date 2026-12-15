@@ -78,6 +78,8 @@ jobs:
           image: ${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}
           format: spdx-json
           output-file: sbom-backend.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
 
       - name: Attest Build Provenance
         uses: actions/attest-build-provenance@v4
